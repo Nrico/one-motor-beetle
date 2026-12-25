@@ -1,0 +1,23 @@
+partdown 2
+part "Hip clip" {
+  material "PLA"
+  color "#f3e6cc"
+  made by print(walls: 5, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+
+  param seat_d: length = 4.2 in 3.9..4.4 "Seat diameter"
+  param opening: length = 3.55 in 3..3.7 "Clip opening"
+  param t: length = 1.5 in 1.4..1.8 "Thickness"
+
+  // C-shaped clip that snaps into the axle's groove, with a tab to hold it by
+  sketch plan on xy(-t / 2) {
+    body = circle(d: 7.7) + rect(4, 4, center: [4.7, 0], corner: 0.8)
+    seat = circle(d: seat_d)
+    mouth = polygon([[0, -opening / 2], [-2.2, -opening / 2], [-5, -opening / 2 - 1.6], [-5, opening / 2 + 1.6], [-2.2, opening / 2], [0, opening / 2]])
+    outline = round(body - seat - mouth, 0.35)
+  }
+  clip = extrude(plan, t)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(clip.start, at: [0, 0])
+}

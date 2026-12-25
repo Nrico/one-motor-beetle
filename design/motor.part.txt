@@ -1,0 +1,25 @@
+partdown 2
+part "Gear motor" {
+  material "Steel mix" (density: 0.004 g/mm3)
+  mass 10 g
+  color "#c9b46a"
+  bought
+  designation "Bambu Lab LA009 N20 dual shaft worm gear motor, 3 V"
+  // Sizes from the maker's drawing. Shaft axis is X, the can points to the front (-Y)
+  sketch gearbox_plan on xy(-6) { box = rect(10, 18, center: [0, 3.96 - 9]) }
+  gearbox = extrude(gearbox_plan, 12)
+  sketch can_plan on xz(14) { can = circle(d: 12) & rect(10, 12) }
+  can = extrude(can_plan, 15.14)
+  sketch board_plan on xz(29) { board = circle(d: 12) & rect(10, 12) }
+  board = extrude(board_plan, 2.4)
+  sketch plug_plan on xz(31.4) { plug = rect(4, 4.4) }
+  plug = extrude(plug_plan, 3.4)
+  sketch boss_plan on yz { boss = circle(d: 4) - circle(d: 3.05) }
+  bosses = extrude(boss_plan, 11, both: true)
+  color can.sides "#c4c7c9"
+  color plug.sides "#efe9dc"
+  frame axle = place(origin: [0, 0, 0], z: [0, 0, 1])
+  sketch bore_plan on yz { bore = circle(d: 3.05) }
+  shaft_bore = cut(bore_plan)
+  frame turn = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 0, 1])
+}

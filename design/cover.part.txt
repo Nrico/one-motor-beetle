@@ -1,0 +1,56 @@
+partdown 2
+part "Wing cover" {
+  material "PLA"
+  color "#c9552c"
+  made by print(walls: 2, infill: 8)
+  or made by print(process: "SLS"), material "PA12"
+
+  param base_z: length = 18.5 "Rim height over axle"
+  param half_w: length = 21.5 in 18..24 "Half width"
+  param dome: length = 8 in 5..12 "Dome height"
+  let knob_y = -31.7
+  let mid = -4
+  let half_l = 58.25
+  let edge_z = 21.4
+  let height = formula(u, v, is: edge_z + dome * (1 - u * u) * (1 - v * v * v * v))
+
+  // Flat-bottomed slab, cut to a smooth domed back
+  sketch plan on xy(base_z) { outline = rect(2 * half_w, 2 * half_l, center: [0, mid], corner: [17, 17, 14, 14]) }
+  slab = extrude(plan, 14)
+  let crown = plot(v, from: -1.1, to: 1.1, count: 13, at: plot(u, from: -1.1, to: 1.1, count: 9, at: [half_w * u, mid + half_l * v, height(u, v)]))
+  back_dome = cut(surface: crown, toward: [0, 0, 1])
+
+  // Groove that drops over the body's tongue
+  sketch groove_plan on xy(base_z + 3.1) {
+    outer = rect(33.7, 110.3, center: [0, mid], corner: [11.6, 11.6, 5.6, 5.6])
+    inner = rect(29.8, 106.4, center: [0, mid], corner: [9.8, 9.8, 3.8, 3.8])
+    ring = outer - inner
+  }
+  groove = cut(groove_plan, depth: 3.1)
+  // Hollows that the spring tabs click into
+  sketch click_plan on xy(base_z + 2.8) { clicks = rect(9.5, 3, center: [0, 50.45]) + rect(9.5, 3, center: [0, -58.45]) }
+  clicks = cut(click_plan, depth: 1.8)
+
+  // Scoop and slot for the switch knob
+  sketch scoop_half on yz { half = polygon([[knob_y, 20.2], [knob_y + 6.5, 20.2], [knob_y + 16.5, 30], [knob_y, 30]]) }
+  scoop = cut(scoop_half, axis: y, at: knob_y)
+  sketch knob_plan on xy { slot_hole = rect(10, 6.4, center: [0, knob_y], corner: 1.5) }
+  knob_slot = cut(knob_plan)
+
+  // Seam between the wing cases, and the collar line
+  sketch seam_plan on yz { band = path([-11, 40], line([-11, height(0, (-11 - mid) / half_l) - 0.9]), spline([[10, height(0, (10 - mid) / half_l) - 0.9], [30, height(0, (30 - mid) / half_l) - 0.9], [44, height(0, (44 - mid) / half_l) - 0.9]]), line([44, 40])) }
+  seam = cut(seam_plan, depth: 1.2, both: true)
+  sketch collar_plan on xz(11) { band = path([-22, 40], line([-22, height(-1.023, 0.12) - 0.9]), spline([[-11, height(-0.512, 0.12) - 0.9], [0, height(0, 0.12) - 0.9], [11, height(0.512, 0.12) - 0.9], [22, height(1.023, 0.12) - 0.9]]), line([22, 40])) }
+  collar = cut(collar_plan, depth: 1.2, both: true)
+
+  // Seats and pegs for the two eyes
+  sketch seat_plan on xy(42.4) { seats = circle(d: 11.4, center: [11, -50.5]) + circle(d: 11.4, center: [-11, -50.5]) }
+  seats = cut(seat_plan, depth: 20)
+  sketch peg_plan on xy(21.8) { pegs = circle(d: 4, center: [11, -50.5]) + circle(d: 4, center: [-11, -50.5]) }
+  pegs = extrude(peg_plan, 4.6)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame eye_right = place(origin: [11, -50.5, 22.4], z: [0, 0, 1], x: [1, 0, 0])
+  frame eye_left = place(origin: [-11, -50.5, 22.4], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(slab.start, at: [0, 0])
+}

@@ -1,0 +1,88 @@
+partdown 2
+part "Power deck" {
+  material "PLA"
+  color "#f3e6cc"
+  made by print(walls: 3, infill: 30)
+  or made by print(process: "SLS"), material "PA12"
+
+  param cell_room: length = 50 in 48..52 "Contact to contact"
+  param slot: length = 1 in 0.7..1.4 "Contact plate slot"
+  param board: length = 13.8 "Switch board width"
+  let z0 = 6.1
+  let z1 = 7.5
+  let front = -3.9
+  let back = front + cell_room
+  let top = 17.3
+  let sw_y = -31.7
+
+  // Floor that also holds the motor down
+  sketch plan on xy(z0) { outline = rect(30, 102.5, center: [0, -2.25], corner: [10, 10, 3.6, 3.6]) }
+  deck = extrude(plan, z1 - z0)
+
+  // Battery box walls
+  sketch box_plan on xy(z0) {
+    outer = rect(23.9, cell_room + 2 * slot + 3.2, center: [0, (front + back) / 2], corner: 1)
+    inner = rect(21.5, cell_room + 2 * slot, center: [0, (front + back) / 2])
+    box = outer - inner
+  }
+  box = extrude(box_plan, top - z0)
+  // Lips that keep the contact plates upright
+  sketch lip_plan on xy(z0) {
+    front_lips = rect(2, 1.2, center: [10, front + 0.6]) + rect(2, 1.2, center: [-10, front + 0.6])
+    back_lips = rect(2, 1.2, center: [10, back - 0.6]) + rect(2, 1.2, center: [-10, back - 0.6]) + rect(3, 1.2, center: [0, back - 0.6])
+    lips = front_lips + back_lips
+  }
+  lips = extrude(lip_plan, top - z0)
+  // Finger scoops for lifting out the cells
+  sketch scoop_plan on yz { scoop = polygon([[8, 20], [13, 11.5], [31, 11.5], [36, 20]], corner: 2) }
+  scoops = cut(scoop_plan)
+  // Openings for the contact tabs and their wires
+  sketch tab_plan on xy(z1) { tabs = rect(5, slot + 1.8, center: [5.35, back + slot / 2 - 0.9]) + rect(5, slot + 1.8, center: [-5.35, back + slot / 2 - 0.9]) }
+  tab_holes = cut(tab_plan, depth: 5)
+  // Polarity marks on the cell floor
+  sketch marks_plan on xy(z1) {
+    marks = text("-", height: 6, font: bold, at: [5.35, 33], align: center) + text("+", height: 6, font: bold, at: [-5.35, 33], align: center) + text("+", height: 6, font: bold, at: [5.35, 6], align: center) + text("-", height: 6, font: bold, at: [-5.35, 6], align: center)
+  }
+  marks = cut(marks_plan, depth: 0.5)
+
+  // Switch cradle: rails under the board, corner stops, fixed lips on the right
+  sketch rail_plan on xy(z0) { rails = rect(1.4, 27, center: [5.9, sw_y]) + rect(1.4, 27, center: [-5.9, sw_y]) }
+  rails = extrude(rail_plan, 3.1)
+  sketch stop_plan on xy(z0) {
+    stops = repeat(rect(2.4, 1.4), at: [[6.1, sw_y - 16], [-6.1, sw_y - 16], [6.1, sw_y + 16], [-6.1, sw_y + 16]])
+  }
+  stops = extrude(stop_plan, 4.7)
+  sketch lip_section on xz {
+    section = polygon([[board / 2, z0], [board / 2, 10.4], [board / 2, 10.95], [board / 2 - 0.9, 11.6], [board / 2 - 0.9, 12.4], [board / 2 + 1.6, 12.4], [board / 2 + 1.6, z0]])
+  }
+  switch_lip_front = extrude(lip_section, 9, from: 36.2)
+  switch_lip_back = extrude(lip_section, 9, from: 18.2)
+  // Long springy latch on the left; a slit under it leaves it free to bend
+  sketch latch_slit on xy(z1) { slit = rect(3.4, 24, center: [-8, sw_y + 3]) }
+  latch_gap = cut(latch_slit, depth: 5)
+  sketch latch_plan on xy(z0) { bar = rect(1.2, 26, center: [-board / 2 - 0.75, sw_y + 1]) + rect(3, 4, center: [-8.6, sw_y - 11]) }
+  latch = extrude(latch_plan, 5)
+  sketch hook_section on xz { hook = polygon([[-board / 2 - 0.4, 10.4], [-board / 2 - 0.15, 10.95], [-board / 2 + 0.45, 11.35], [-board / 2 + 0.45, 11.6], [-board / 2 - 0.4, 13], [-board / 2 - 1.35, 13], [-board / 2 - 1.35, 10.4]]) }
+  latch_hook = extrude(hook_section, 5, from: 17.7)
+
+  // Ways through for the wires
+  sketch wire_plan on xy(z1) { ways = rect(10, 8, center: [0, -51.2], corner: 2) + rect(3.6, 7.5, center: [13.9, 35.7]) + rect(3.6, 7.5, center: [-13.9, 35.7]) }
+  wire_ways = cut(wire_plan, depth: 5)
+  // Lips that hold the battery wires down, one wire along each side of the battery box
+  // why: the deck then stays between these wires and the turning cranks
+  sketch wire_lip on xz {
+    lip = polygon([[11.5, 8.7], [11.95, 9.1], [13.5, 10.6], [13.5, 11.4], [11.5, 11.4]])
+    lips = lip + mirror(lip, across: y)
+  }
+  wire_lip_front = extrude(wire_lip, 4, from: -14)
+  wire_lip_back = extrude(wire_lip, 4, from: -32)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame cell_a = place(origin: [5.35, front + 23.25, z1 + 5.2], z: [0, 0, 1], x: [1, 0, 0])
+  frame cell_b = place(origin: [-5.35, back - 23.65, z1 + 5.2], z: [0, 0, 1], x: [-1, 0, 0])
+  frame bridge = place(origin: [0, front - 0.4, z1], z: [0, 0, 1], x: [1, 0, 0])
+  frame plate_a = place(origin: [5.35, back + 0.4, z1], z: [0, 0, 1], x: [1, 0, 0])
+  frame plate_b = place(origin: [-5.35, back + 0.4, z1], z: [0, 0, 1], x: [1, 0, 0])
+  frame switch_seat = place(origin: [0, sw_y, z0 + 3.1], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(deck.start, at: [0, 0])
+}

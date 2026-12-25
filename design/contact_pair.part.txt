@@ -1,0 +1,16 @@
+partdown 2
+part "Wired contact" {
+  material "304 stainless"
+  mass 0.8 g
+  color "#d0d2d3"
+  bought
+  designation ""
+  param spring: count = 1 in 0..1 "Has the spring"
+  // Plate stands upright, its tab pointing down. The battery is toward -Y
+  sketch plate_plan on xz { plate = rect(10, 9.6, center: [0, 4.8], corner: [0, 0, 3, 3]) + rect(2.7, 8, center: [0, -3]) }
+  plate = extrude(plate_plan, 0.4)
+  // rough: the coil and the dome are plain cones; their heights are guesses
+  sketch bump_half on yz { half = polygon([[0, 4.8], [0, 4.8 + 3.6], [-0.4 - [1.4, 4.2][spring], 4.8 + [2.4, 2.8][spring]], [-0.4 - [1.4, 4.2][spring], 4.8]]) }
+  bump = revolve(bump_half, axis: x, at: 4.8)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

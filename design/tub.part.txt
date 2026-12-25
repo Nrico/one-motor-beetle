@@ -1,0 +1,125 @@
+partdown 2
+part "Body tub" {
+  material "PLA"
+  color "#f3e6cc"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param hip_y: length = 22 "Hip distance from axle"
+  param hip_z: length = 12.7 "Hip height over axle"
+  param inside: length = 15.2 "Half width inside"
+  param wall: length = 2.4 "Wall"
+  param rim: length = 18.5 "Rim height over axle"
+  param sleeve_hole: length = 8.6 in 8.3..9 "Crank hole"
+  param catch: length = 0.5 in 0.4..0.8 "Cover catch"
+  let floor_z = -8
+
+  // Body: the motor shaft's axis is the origin, and -Y is the front
+  sketch plan on xy(floor_z) { outline = rect(2 * (inside + wall), 111.8, center: [0, -4], corner: [12.4, 12.4, 6.4, 6.4]) }
+  body = extrude(plan, rim - floor_z)
+  belly = chamfer(edges(body.start, body.sides), 1.5)
+
+  // Stag-beetle jaws, flat on the bed
+  // why: their weight up front keeps the balance point near the middle
+  sketch jaw_plan on xy(floor_z) {
+    left_jaw = stroke([-8, -54.5], spline([[-14, -64.5], [-13, -74.5], [-6, -80.5]]), width: 6)
+    left_tooth = slot(from: [-13, -70.5], to: [-8, -70], width: 3.4, end_width: 2)
+    jaws = round(left_jaw + left_tooth, 0.8)
+    both_jaws = jaws + mirror(jaws, across: y)
+  }
+  jaws = extrude(jaw_plan, 9)
+
+  // Tongue that the wing cover slides over
+  sketch tongue_plan on xy(rim - 3) { outline = rect(2 * (inside + 1.4), 109.8, center: [0, -4], corner: [11.4, 11.4, 5.4, 5.4]) }
+  tongue = extrude(tongue_plan, 5.8)
+
+  // Hollow for the motor and wires
+  sketch hollow_plan on xy(floor_z + 41.8) { outline = rect(2 * inside, 107, center: [0, -4], corner: [10, 10, 4, 4]) }
+  hollow = cut(hollow_plan, depth: 40)
+
+  // Motor cradle: side ribs, end stops and two low pads
+  sketch cradle_plan on xy(floor_z + 1) {
+    side = rect(1.8, 22, center: [6.1, -15])
+    stop = rect(1.8, 1.8, center: [4.2, -32.8])
+    parts = side + stop + rect(1.8, 1.8, center: [-4.2, -32.8]) + rect(1.8, 22, center: [-6.1, -15]) + rect(9, 1.8, center: [0, 5.1])
+  }
+  cradle = extrude(cradle_plan, 7)
+  sketch pad_plan on xy(floor_z + 1) { pads = rect(13, 2, center: [0, -7]) + rect(13, 2, center: [0, -24]) }
+  pads = extrude(pad_plan, 0.95)
+
+  // Pillars that carry the power deck
+  sketch pillar_plan on xy(floor_z + 1) {
+    pillars = repeat(rect(4, 4), at: [[14, 9], [-14, 9], [13.5, 45], [-13.5, 45]]) + repeat(rect(2.4, 4), at: [[12.9, -36], [-12.9, -36]])
+  }
+  pillars = extrude(pillar_plan, 13.1)
+
+  // Small ridges that the power deck clicks under
+  // why: each sits on its own springy strip, since a solid side wall made the deck far too stiff to press in
+  sketch ridge_plan on xz {
+    ridge = polygon([[inside + 0.4, 7.6], [inside - 0.45, 8.3], [inside + 0.4, 10]])
+    ridges = ridge + mirror(ridge, across: y)
+  }
+  ridges_front = extrude(ridge_plan, 6.6, from: 33.1)
+  ridges_back = extrude(ridge_plan, 6.6, from: -39.7)
+  // Slits on three sides of each strip, so that it can bend outward
+  sketch strip_plan on yz {
+    front = rect(0.9, 15, center: [-32.45, 3.5]) + rect(0.9, 15, center: [-40.35, 3.5]) + rect(8.8, 0.9, center: [-36.4, 10.55])
+    back = mirror(front, across: y)
+    slits = front + back
+  }
+  strip_slits = cut(strip_plan)
+
+  // Holes for the crank sleeves
+  sketch side_holes on yz { sleeve = circle(d: sleeve_hole) }
+  side_drill = cut(side_holes)
+
+  // Notches that the four hip axles drop into; the cover then sits right above them
+  // why: the legs push up on the axles, so only the way they went in is open, and the cover closes that
+  sketch notch_plan on xy(rim + 4) {
+    right = polygon([[14, -5.1], [inside, -5.1], [inside + wall / 2, -6.3], [inside + wall, -5.1], [19, -5.1], [19, 5.1], [inside + wall, 5.1], [inside + wall / 2, 6.3], [inside, 5.1], [14, 5.1]])
+    pair = right + mirror(right, across: y)
+    notches = move(pair, by: [0, hip_y]) + move(pair, by: [0, -hip_y])
+  }
+  notches = cut(notch_plan, depth: rim + 4 - (hip_z - 1.8))
+  // Wider mouth, so that the axles drop in easily
+  sketch mouth_plan on xy(rim + 4) {
+    mouths = repeat(rect(5, 13.4), at: mirrored([[inside + 1.3, hip_y]], across: both))
+  }
+  mouths = cut(mouth_plan, depth: 4.7)
+
+  // Dots beside each notch show which axle and leg go there: one for the short pair, two for the long pair
+  // why: they sit toward the middle, where the leg doesn't hide them
+  sketch dots_right on yz(inside + wall + 0.1) { dots = repeat(circle(d: 2.4), at: [[-12.4, 11.4], [-12.4, 14.8], [12.4, 13.1]]) }
+  dots_right_cut = cut(dots_right, depth: 0.7)
+  sketch dots_left on yz(-inside - wall + 0.6) { dots = repeat(circle(d: 2.4), at: [[12.4, 11.4], [12.4, 14.8], [-12.4, 13.1]]) }
+  dots_left_cut = cut(dots_left, depth: 0.7)
+
+  // Spring tabs at the front and back that hold the wing cover
+  sketch tab_slits on xz {
+    slits = rect(1, 13, center: [5.5, 16.8]) + rect(1, 13, center: [-5.5, 16.8])
+  }
+  slits = cut(tab_slits)
+  sketch tab_thin on xz(-50.9) { panel = rect(10.5, 8.3, center: [0, 14.45]) }
+  tab_thin_back = cut(tab_thin, depth: 2)
+  sketch tab_thin_f on xz(60.9) { panel = rect(10.5, 8.3, center: [0, 14.45]) }
+  tab_thin_front = cut(tab_thin_f, depth: 2)
+  // Room behind the tabs, so that they can bend away when the cover comes off
+  // why: without it they pressed on the cover's middle, and it was almost impossible to pull off
+  sketch tab_room_plan on xy(rim + 4) { room = rect(10.5, 2, center: [0, 48.9]) + rect(10.5, 2, center: [0, -56.9]) }
+  tab_room = cut(tab_room_plan, depth: rim + 4 - 10.3)
+  sketch bump_back on yz { bump = polygon([[50.2, 19.4], [50.9, 19.4], [50.9 + catch, 20.3], [50.9, 21.2], [50.2, 21.2]]) }
+  back_bump = extrude(bump_back, 8, both: true)
+  sketch bump_front on yz { bump = polygon([[-58.2, 19.4], [-58.9, 19.4], [-58.9 - catch, 20.3], [-58.9, 21.2], [-58.2, 21.2]]) }
+  front_bump = extrude(bump_front, 8, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame hip_fr = place(origin: [30, -hip_y, hip_z], z: [-1, 0, 0], x: [0, 0, 1])
+  frame hip_rr = place(origin: [25.4, hip_y, hip_z], z: [-1, 0, 0], x: [0, 0, 1])
+  frame hip_fl = place(origin: [-25.4, -hip_y, hip_z], z: [1, 0, 0], x: [0, 0, 1])
+  frame hip_rl = place(origin: [-30, hip_y, hip_z], z: [1, 0, 0], x: [0, 0, 1])
+  frame axle_fr = place(origin: [0, -hip_y, hip_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame axle_rr = place(origin: [0, hip_y, hip_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame axle_fl = place(origin: [0, -hip_y, hip_z], z: [0, 0, 1], x: [-1, 0, 0])
+  frame axle_rl = place(origin: [0, hip_y, hip_z], z: [0, 0, 1], x: [-1, 0, 0])
+  frame print_bed = place(body.start, at: [0, 0])
+}

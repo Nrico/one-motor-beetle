@@ -1,0 +1,46 @@
+partdown 2
+part "Thigh" {
+  material "PLA"
+  color "#c9552c"
+  made by print(walls: 4, infill: 40, in_place: true, piece: "leg")
+  or made by print(process: "SLS"), material "PA12"
+
+  param length: length = 20.6 "Hip to knee"
+  param t: length = 4.2 "Shin thickness"
+  param gap: length = 0.4 "Gap over the shin"
+  param over: length = 2.8 "Bridge thickness"
+  param bore: length = 5.5 in 5.2..5.8 "Hip hole"
+  param dot_gap: length = 0 in 0..2 "Marks (0 one dot, 2 two)"
+  let top = t + gap + over
+
+  // Trapped double-cone hub inside the shin's ring
+  sketch hub_half on xz {
+    half = polygon([[0, 0], [2.9, 0], [3.2, 0.3], [4.4, t / 2], [3.2, t], [3.2, top], [0, top]])
+  }
+  hub = revolve(hub_half, axis: y)
+
+  // Bridge that runs over the ring
+  sketch over_plan on xy(t + gap) {
+    outline = slot(from: [0, 0], to: [length, 0], width: 8, end_width: 10.4)
+  }
+  bridge = extrude(over_plan, over)
+
+  // Full-thickness hip end, standing on the bed clear of the ring
+  sketch hip_plan on xy {
+    outline = slot(from: [0, 0], to: [length, 0], width: 7, end_width: 10.4) - circle(r: 10.6)
+  }
+  hip_end = extrude(hip_plan, top)
+
+  // Hole for the hip pin, eased where it meets the bed
+  sketch hip_plan_hole on xy { bore = circle(d: bore, center: [length, 0]) }
+  hip_hole = cut(hip_plan_hole)
+  hip_ease = chamfer(edges(hip_hole.walls, hip_end.start), 0.4)
+
+  // Dots on the outside face that match the dots on the body and the axle
+  sketch dots_plan on xy(0.6) { dots = repeat(circle(d: 2.2), at: [[14.2, dot_gap], [14.2, -dot_gap]]) }
+  dots = cut(dots_plan, depth: 0.6)
+
+  frame knee = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame hip = place(origin: [length, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(hip_end.start, at: [0, 0])
+}

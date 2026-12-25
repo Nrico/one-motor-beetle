@@ -1,0 +1,16 @@
+partdown 2
+part "AAA cell" {
+  material "Alkaline cell" (density: 0.0029 g/mm3)
+  mass 11.5 g
+  color "#3f6f5e"
+  bought
+  designation "AAA (LR03) 1.5 V"
+  sketch body_plan on xz { body = circle(d: 10.3) }
+  body = extrude(body_plan, 43.6)
+  sketch tip_plan on body.end { tip = circle(d: 3.8) }
+  tip = extrude(tip_plan, 0.9)
+  color tip "#d0d2d3"
+  color body.end "#d0d2d3"
+  color body.start "#d0d2d3"
+  frame middle = place(origin: [0, -22.25, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

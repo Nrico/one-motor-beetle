@@ -1,0 +1,16 @@
+partdown 2
+part "Bridge contact" {
+  material "304 stainless"
+  mass 1.2 g
+  color "#d0d2d3"
+  bought
+  designation "Bambu Lab IA008 AAA battery contact set (two wired plates and this bridge)"
+  // Joins the two cells at the front end. The batteries are toward +Y
+  sketch plate_plan on xz { plate = rect(20, 9, center: [0, 4.5], corner: 2.5) }
+  plate = extrude(plate_plan, 0.4)
+  sketch coil_plan on plate.back { coil = circle(d: 7, center: [5.35, 4.8]) }
+  coil = extrude(coil_plan, 4.2, draft: 12 deg)
+  sketch dome_plan on plate.back { dome = circle(d: 7, center: [-5.35, 4.8]) }
+  dome = extrude(dome_plan, 1.4, draft: 35 deg)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

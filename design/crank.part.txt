@@ -1,0 +1,38 @@
+partdown 2
+part "Crank" {
+  material "PLA"
+  color "#f3e6cc"
+  made by print(walls: 5, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+
+  param throw: length = 7.8 in 5..9 "Crank radius"
+  param shaft_d: length = 3.1 in 3..3.3 "Motor shaft hole"
+  param inner: length = 5.8 "Sleeve start"
+  param web_x: length = 18 "Web start"
+  param web_t: length = 2.8 "Web thickness"
+  param pin_len: length = 9.6 "Pin length"
+
+  // Sleeve that goes through the body wall onto the motor shaft
+  sketch sleeve_plan on yz(inner) { ring = circle(d: 8) }
+  sleeve = extrude(sleeve_plan, web_x - inner + 1)
+  sketch web_plan on yz(web_x) { outline = slot(from: [0, 0], to: [throw, 0], width: 9.4) }
+  web = extrude(web_plan, web_t)
+  // Pin that both shins on this side snap onto
+  sketch pin_plan on yz(web_x + web_t - 1) { pin = circle(d: 6, center: [throw, 0]) }
+  crank_pin = extrude(pin_plan, pin_len + 1.5)
+  sketch head_plan on yz(web_x + web_t + pin_len) { head = circle(d: 8, center: [throw, 0]) }
+  pin_head = extrude(head_plan, 1.5)
+
+  // D-shaped hole for the motor shaft; the flat is a quarter turn from the pin
+  // why: a quarter turn lets the same crank fit both sides with the pins opposite
+  sketch bore_plan on yz(inner + 7.4) { bore = circle(d: shaft_d) - rect(6, 2, center: [0, shaft_d / 2 - 0.5 + 1]) }
+  shaft_bore = cut(bore_plan, depth: 7.4)
+
+  // Flat underside so that it prints lying down, with strong pins
+  bed_flat = cut(below: xy(-2.8))
+
+  frame axis_in = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame shin_a = place(origin: [web_x + web_t + 0.4 + 4.2, throw, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame shin_b = place(origin: [web_x + web_t + 0.4 + 4.2 + 0.4 + 4.2, throw, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(origin: [web_x, throw / 2, -2.8], z: [0, 0, -1])
+}

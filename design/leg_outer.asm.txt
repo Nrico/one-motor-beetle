@@ -1,0 +1,7 @@
+partdown 2
+assembly "Outer leg" {
+  // Thigh and shin print together, already joined at the knee
+  use shin = part("shank.part", reach: 28.8, step_in: 1)
+  use thigh = part("thigh.part", dot_gap: 2)
+  joint knee = revolute(shin.knee, thigh.knee, same_way: true, free: true, at: 122.94 deg)
+}

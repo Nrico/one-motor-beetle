@@ -1,0 +1,14 @@
+partdown 2
+part "Motor shaft" {
+  material "Steel"  (density: 0.00785 g/mm3)
+  mass 1 g
+  color "#c4c7c9"
+  bought
+  designation ""
+  // Comes with the motor: 3 mm shaft out of both sides, flat 2.5 mm across
+  sketch plan on yz { shaft = circle(d: 3) - rect(6, 2, center: [0, 2]) }
+  shaft = extrude(plan, 25, both: true)
+  frame turn = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  frame left_end = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  frame right_end = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

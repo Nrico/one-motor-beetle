@@ -1,0 +1,64 @@
+partdown 2
+assembly "Beetle walker" {
+  use tub = part("tub.part")
+  use motor = part("motor.part")
+  use shaft = part("motor_shaft.part")
+  use deck = part("deck.part")
+  use cells = part("battery.part", copies: 2)
+  use bridge = part("contact_bridge.part")
+  use plate_neg = part("contact_pair.part", spring: 1)
+  use plate_pos = part("contact_pair.part", spring: 0)
+  use power = part("switch.part")
+  use cranks = part("crank.part", copies: 2)
+  // The front right and rear left legs are alike; the other two are their mirror image
+  use leg_outer = assembly("leg_outer.asm", copies: 2)
+  use leg_inner = assembly("leg_inner.asm", copies: 2)
+  use axles_long = part("hip_axle.part", shoulder: 22.4, dot_gap: 2, copies: 2)
+  use axles_short = part("hip_axle.part", shoulder: 17.8, copies: 2)
+  use clips = part("hip_clip.part", copies: 4)
+  use cover = part("cover.part")
+  use eyes = part("eye.part", copies: 2)
+
+  // Everything rides on the motor shaft's axis, 39.84 above the floor
+  frame axle = place(origin: [0, 0, 39.84], z: [0, 0, 1], x: [1, 0, 0])
+  joint tub_place = fixed(axle, tub.base, same_way: true)
+  joint motor_seat = fixed(tub.base, motor.axle, same_way: true)
+  joint deck_seat = fixed(tub.base, deck.base, same_way: true)
+  joint cell_a = fixed(deck.cell_a, cells[0].middle, same_way: true)
+  joint cell_b = fixed(deck.cell_b, cells[1].middle, same_way: true)
+  joint bridge_seat = fixed(deck.bridge, bridge.foot, same_way: true)
+  joint neg_seat = fixed(deck.plate_a, plate_neg.foot, same_way: true)
+  joint pos_seat = fixed(deck.plate_b, plate_pos.foot, same_way: true)
+  joint switch_seat = fixed(deck.switch_seat, power.seat, same_way: true)
+  joint cover_seat = fixed(tub.base, cover.base, same_way: true)
+  joint eye_r = fixed(cover.eye_right, eyes[0].seat, same_way: true)
+  joint eye_l = fixed(cover.eye_left, eyes[1].seat, same_way: true)
+
+  // One motor turns both cranks; their pins point opposite ways
+  joint walk = revolute(motor.turn, shaft.turn, same_way: true, at: 150.00 deg)
+  joint crank_left = fixed(shaft.left_end, cranks[0].axis_in, same_way: true)
+  joint crank_right = fixed(shaft.right_end, cranks[1].axis_in, same_way: true)
+
+  // Each leg: shin clip on the crank, knee, thigh, hip
+  joint clip_fl = revolute(cranks[0].shin_a, leg_inner[0].shin.pin, same_way: true, free: true, at: -117.50 deg)
+  close hip_fl = revolute(tub.hip_fl, leg_inner[0].thigh.hip, same_way: true)
+  joint clip_rl = revolute(cranks[0].shin_b, leg_outer[0].shin.pin, same_way: true, free: true, at: 61.12 deg)
+  close hip_rl = revolute(tub.hip_rl, leg_outer[0].thigh.hip, same_way: true)
+  joint clip_fr = revolute(cranks[1].shin_b, leg_outer[1].shin.pin, same_way: true, free: true, at: -93.05 deg)
+  close hip_fr = revolute(tub.hip_fr, leg_outer[1].thigh.hip, same_way: true)
+  joint clip_rr = revolute(cranks[1].shin_a, leg_inner[1].shin.pin, same_way: true, free: true, at: 153.02 deg)
+  close hip_rr = revolute(tub.hip_rr, leg_inner[1].thigh.hip, same_way: true)
+
+  // Hip axles drop into the body's notches, and a clip outside keeps each leg on
+  joint axle_fr = fixed(tub.axle_fr, axles_long[0].seat, same_way: true)
+  joint axle_rl = fixed(tub.axle_rl, axles_long[1].seat, same_way: true)
+  joint axle_rr = fixed(tub.axle_rr, axles_short[0].seat, same_way: true)
+  joint axle_fl = fixed(tub.axle_fl, axles_short[1].seat, same_way: true)
+  joint clip_on_fr = fixed(axles_long[0].clip, clips[0].seat, same_way: true)
+  joint clip_on_rl = fixed(axles_long[1].clip, clips[1].seat, same_way: true)
+  joint clip_on_rr = fixed(axles_short[0].clip, clips[2].seat, same_way: true)
+  joint clip_on_fl = fixed(axles_short[1].clip, clips[3].seat, same_way: true)
+  // The springy strips are drawn relaxed, so they dip into the wall
+  fit grip_long = pinched(axles_long, tub, by: 0.35)
+  fit grip_short = pinched(axles_short, tub, by: 0.35)
+}
